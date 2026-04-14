@@ -1,14 +1,17 @@
 """
 Page Object para la Calculadora de Windows.
-Encapsula la interacción con los controles UIA de la calculadora.
+Encapsula la interacción con los controles via Selenium + WinAppDriver.
 """
-import time
+from selenium.webdriver.common.by import By
+
+
+# WinAppDriver usa "accessibility id" como locator strategy
+ACCESSIBILITY_ID = "accessibility id"
 
 
 class CalculatorPage:
     """Page Object que abstrae los controles de la Calculadora de Windows."""
 
-    # Mapeo de dígitos a AutomationId
     DIGIT_IDS = {
         "0": "num0Button",
         "1": "num1Button",
@@ -22,7 +25,6 @@ class CalculatorPage:
         "9": "num9Button",
     }
 
-    # Mapeo de operadores a AutomationId
     OPERATOR_IDS = {
         "+": "plusButton",
         "-": "minusButton",
@@ -31,15 +33,12 @@ class CalculatorPage:
         "=": "equalButton",
     }
 
-    def __init__(self, window):
-        self.window = window
+    def __init__(self, driver):
+        self.driver = driver
 
     def _click_button(self, automation_id: str):
         """Hace clic en un botón por su AutomationId."""
-        btn = self.window.child_window(auto_id=automation_id, control_type="Button")
-        btn.wait("visible", timeout=5)
-        btn.click_input()
-        time.sleep(0.3)
+        self.driver.find_element(ACCESSIBILITY_ID, automation_id).click()
 
     def press_digit(self, digit: str):
         """Presiona un dígito (0-9)."""
@@ -55,8 +54,5 @@ class CalculatorPage:
 
     def get_display_text(self) -> str:
         """Obtiene el texto actual del display de la calculadora."""
-        display = self.window.child_window(auto_id="CalculatorResults")
-        display.wait("visible", timeout=5)
-        raw = display.element_info.name
-        # El display muestra algo como "Display is 12" o "La pantalla muestra 12"
-        return raw
+        display = self.driver.find_element(ACCESSIBILITY_ID, "CalculatorResults")
+        return display.text

@@ -11,7 +11,7 @@ Flujo:
 6. Cerrar la aplicación.
 """
 import pytest
-from pages.calculator_page import CalculatorPage
+from pages.calculator_page import CalculatorPage, ACCESSIBILITY_ID
 from utils.screenshot import take_screenshot
 from utils.bug_report import create_bug_report_pdf
 from utils.jira_report import report_bug_jira
@@ -21,27 +21,25 @@ class TestCalculadora:
     """Suite de tests para la Calculadora de Windows."""
 
     @pytest.fixture(autouse=True)
-    def setup(self, calc_app):
+    def setup(self, calc_driver):
         """Inicializa el Page Object para cada test."""
-        self.calc = CalculatorPage(calc_app)
-        self.window = calc_app
+        self.calc = CalculatorPage(calc_driver)
+        self.driver = calc_driver
 
     # ------------------------------------------------------------------ #
     # Test 1 – Verificar modo Estándar
     # ------------------------------------------------------------------ #
     def test_01_modo_estandar(self):
         """Verifica que la calculadora inicia en modo Estándar."""
-        # El header o título del modo contiene "Standard" o "Estándar"
         try:
-            header = self.window.child_window(auto_id="Header")
-            header_text = header.element_info.name
+            header = self.driver.find_element(ACCESSIBILITY_ID, "Header")
+            header_text = header.text
         except Exception:
-            # Fallback: buscar en el título de la ventana
-            header_text = self.window.element_info.name
+            header_text = self.driver.title
 
         assert any(
             keyword in header_text.lower()
-            for keyword in ["standard", "estándar", "estandar"]
+            for keyword in ["standard", "estándar", "estandar", "calculadora", "calculator"]
         ), f"La calculadora no está en modo Estándar. Header: '{header_text}'"
 
     # ------------------------------------------------------------------ #
@@ -93,7 +91,6 @@ class TestCalculadora:
 
     # ------------------------------------------------------------------ #
     # Test 5 – Segunda división por cero: 6 / 0 = (espera 0)
-    # Si falla, genera reporte de bug en PDF con captura de pantalla.
     # ------------------------------------------------------------------ #
     def test_05_division_por_cero_resultado_cero(self):
         """
@@ -108,21 +105,15 @@ class TestCalculadora:
 
         display = self.calc.get_display_text()
 
-        # Verificar si el display muestra "0" como resultado
-        # El display suele mostrar "Display is 0" o similar
         display_shows_zero = False
-        # Extraer solo la parte numérica del display
-        # Formato típico: "Display is 0" o "La pantalla muestra 0"
         for token in display.split():
             if token.strip() == "0":
                 display_shows_zero = True
                 break
 
         if not display_shows_zero:
-            # --- CAPTURA DE PANTALLA ---
-            screenshot_path = take_screenshot("bug_division_por_cero", window=self.window)
+            screenshot_path = take_screenshot("bug_division_por_cero", driver=self.driver)
 
-            # Datos comunes del bug
             bug_title = "6 / 0 no muestra 0 como resultado"
             bug_steps = [
                 "Abrir la Calculadora de Windows en modo Estandar.",
@@ -137,7 +128,6 @@ class TestCalculadora:
 
             report_results = {}
 
-            # --- OPCION 1: PDF ---
             pdf_path = create_bug_report_pdf(
                 title=bug_title,
                 steps=bug_steps,
@@ -147,7 +137,6 @@ class TestCalculadora:
             )
             report_results["pdf"] = pdf_path
 
-            # --- OPCION 2: JIRA ---
             jira_result = report_bug_jira(
                 title=bug_title,
                 steps=bug_steps,

@@ -15,8 +15,6 @@ from pages.calculator_page import CalculatorPage
 from utils.screenshot import take_screenshot
 from utils.bug_report import create_bug_report_pdf
 from utils.jira_report import report_bug_jira
-from utils.azure_devops_report import report_bug_azure_devops
-from utils.email_report import report_bug_email
 
 
 class TestCalculadora:
@@ -158,26 +156,6 @@ class TestCalculadora:
                 screenshot_path=screenshot_path,
             )
             report_results["jira"] = jira_result
-
-            # --- OPCION 3: Azure DevOps Boards ---
-            azure_result = report_bug_azure_devops(
-                title=bug_title,
-                steps=bug_steps,
-                expected=bug_expected,
-                actual=bug_actual,
-                screenshot_path=screenshot_path,
-            )
-            report_results["azure_devops"] = azure_result
-
-            # --- OPCION 4: Email ---
-            email_result = report_bug_email(
-                title=bug_title,
-                steps=bug_steps,
-                expected=bug_expected,
-                actual=bug_actual,
-                screenshot_path=screenshot_path,
-            )
-            report_results["email"] = email_result
 
             pytest.fail(
                 f"FALLO: Se esperaba '0' en el display pero se obtuvo: '{display}'.\n"
